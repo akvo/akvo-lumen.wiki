@@ -75,3 +75,59 @@ We could go further in the following way: Define some maximum number of wedges (
 The current system of exact-match buckets works reasonably well when the bucket-column is a text type. When the bucket-column is a number or (especailly) a date type, there will usually be too many unique values in the bucket-column, resulting in too many buckets, resulting in too many wedges in the pie. (In the worst case, every row in the datset would be its own bucket).
 
 I think the best way to tackle this would be to support interval-based buckets in a generic way (i.e. common to all visualsiation types).
+
+## Line and Area
+
+### Purpose
+
+Line and area charts are identical apart from minor display options, so we can refer to both as "line".
+
+We use line charts to show the change in some variable (let's call it the primary variable) in relation to the change in some other continuos variable (let's call it the secondary variable). The secondary variable is most often time, but it can also be a number.
+
+The secondary variable is *continuous* in the sense that it spans some inherently ordered, subdividable range. This will usually be time (subdividable in the sense that you can divide a day, hour, minute etc into a smaller units) but could also be something like temperature or fluoride level. It would *not* make sense to use a discrete value, like "region number", as the secondary variable. ("Discrete" in the sense that if you have "Region 1" and "Region 2" it doens't make sense to talk about "Region 1.02052").
+
+We currently support showing the primary variable on the y-axis and the secondary variable on the x-axis. We could in theory support flipping the chart by 90 degrees, such that the line runs from top-to-bottom rather than from left-to-right, but in practise I am not aware of any requests for this feature and I don't recall seeing a chart like this in-the-wild.
+
+Unlike most other charts, line charts do **not** need to be bucketed to be displayed (so long as the user selects a number-type as the primary variable). On the backend we select all rows in the dataset, order them by the secondary variable, and return ordered arrays of both the primary and secondary variables to the client.
+
+On the client, we combine those arrays into an ordered array of datapoints, and then for each datapoint, draw a point on the chart at the corresponding x-axis and y-axis locations. We then draw a straight line between each ordered point.
+
+A metric-aggregation is only needed in the case where two or more datapoints have the same secondary-variable value - that is, the same position on the x-axis. By default, these points will be connected by a vertical line, creating an odd appearance. 
+
+We resolve this by allowing the user to select a metric aggregation. We do *not* let them choose a bucket-column, because the system already knows to use the secondary-variable (the x-axis) as the bucket column. Using any other column as the bucket-column would not make sense. If the user needs to use a different column as the bucket-column, it is likely that a different visualisation type would be more appropriate for them.
+
+We *do* let the use choose a metric aggregation. All the metric aggregation types make a degree of sense. "Count" and "Count Unique" are less likely to be useful, but could conceivably be useful in the case where each row represents a reading, and the user wishes to visualise "readings per day" or similar.
+
+### Sampling
+
+In the case where there are a large numbe of rows, we support random sampling for line charts. We currently limit the number of points returned to the client to `2500`. This number can be adjusted trivially. 
+
+When the number of rows is higher than the limit, the backend runs the aggregation query over the entire dataset, then orders the results randomly, then selects the first 2500 results from the randomly-ordered aggregated results, and then orders then by the secondary-variable (x-axis) once more. 
+
+The need for sampling comes from the fact that, without it, i) the aggregated response from the backend can be very large, and ii) visualising a large number of points on the client can be very slow.
+
+The rationale behind random sampling is that, given the purpose of a line chart is to observe the general pattern of change between two variables, when there is a very large number of points, a random sample should display an extremely similar pattern to the overall pattern.
+
+An alternative would be to support interval-based bucketing on the x-axis. For example, when the x-axis is a date type (most common), allowing the user to bucket by day, week, month or year would reduce the number of points without sampling. As mentioned previously, I think this would best be achieved by supporting interval-based bucketing in a generic way.
+
+### Multible series on one chart
+
+We currently only support one primary (y-axis) variable. In the future, we could consider supporting multiple y-axis variables for the same x-axis.
+
+One way would be to support more than one y-axis column. For example, the user might select the y-axis column "Number of functional hand-dug wells" and then another y-axis column "Number of functional machine-dug wells", and then the x-axis column "Survey date", resulting in a chart with one line for hand-dug-wells and another for machine-dug-wells over the same time period.
+
+### Color
+
+Although we allow the user to pick a custom color, we don't currently use color to convey information. If we supported multiple series on a single chart, we would use color to identify the different series.
+
+### Corner cases
+
+#### No x-axis column
+
+Originally, we would display a chart as soon as the user selected a y-axis column (i.e. before there was an x-axis column). We did this by using the implicit dataset row number as the x-axis value.
+
+We continue to support displaying these charts for the sake of backwards compatibility, but **it is extremely hard to imagine a scenario where the resulting chart is actually useful**, because the implicit dataset row number is extremely hard to interpret meaningfully when looking at a chart. We no longer display such charts in the visualisation editor to discourage users creating them, but we do display them in shared dashboards and visualisations.
+
+#### Text-type as y-axis metric column
+
+When the user selects a text column as the y-axis metric column, we need to convert that text column to a numeric value to be able to show it on a chart. We do this by always using the aggregation "count" on the backend when the y-axis metric column is a text type, **regardless of what the user choses as the aggregation metric**. This is dangerous as, if a user selects a different aggregation type, it will be ignored and the resulting chart will be misleading. We should eitehr change the UI of the visualisation editor to disallow the selection of a different metric aggregation when the y-axis metric-column is a text type, **or** leave the UI as is, but show an error message if any metric aggregation other than "count" is chosen.
