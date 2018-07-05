@@ -42,6 +42,8 @@ In all kinds of metric-aggregations, we ignore missing values, because in the pr
 
 ### Purpose
 
+Pie and donut charts are identical aside from donut charts having a hole in the middle, se we can refer to both as "pie".
+
 We use pie charts to show proportional relationships between buckets -- to answer the question "What proportion/percentage of the overall total does each bucket represent?".
 
 Because pie charts are about the relationship between the overall total and each individual bucket, they only make sense with aggregations which can be added up to a total. This means it wouldn't make sense to show a pie chart where the metric aggregation was mean, max, min, median, upper-quartile or lower-quartile, because for each of these aggregation types, taking the value for each bucket and then adding up those values to get a total results in a nonsensical figure. For example, if you take a `mean` for each bucket, and then add up each bucket's mean to get a total, you don't get the mean for the entire dataset. You get a "sum of means" that, in the context of our visualisations, is meaningless.
