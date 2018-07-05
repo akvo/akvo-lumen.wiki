@@ -66,7 +66,7 @@ Color is used to help differentiate each wedge, and to link each wedge to its en
 
 When there are a large number of buckets (i.e. a large number of wedges in the pie), the chart becomes impractical to read.
 
-We currently ameliorate this problem by not showing labels for very small wedges.
+We currently ameliorate this problem by i) not showing labels for very small wedges, and ii) not showing the chart at all when there are more wedges than some maximum (currently set at `50`).
 
 We could go further in the following way: Define some maximum number of wedges (n). When there are more than n wedges in the pie, show the (n-1) largest wedges, and then show a final wedge labelled "other" that shows the sum of the values of all non-displayed wedges in the pie. In this way, we could support very large numbers of buckets.
 
