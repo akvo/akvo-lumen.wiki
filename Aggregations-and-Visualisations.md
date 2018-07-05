@@ -54,6 +54,8 @@ We currently only support "count" as the metric aggregation for pie-charts (and 
 
 We could support "count unique". We could also support "sum", but only in cases where the metric-column is a number.
 
+Because we currently only support "count", the aggregation we perform on the backend is simple: group the rows by the bucket-column, perform a `COUNT` for each group, and then return the collection of those counts to the client.
+
 ### Color
 
 Color is used to help differentiate each wedge, and to link each wedge to its entry in the legend, when the legend is showing
