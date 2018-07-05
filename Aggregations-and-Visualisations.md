@@ -82,7 +82,7 @@ I think the best way to tackle this would be to support interval-based buckets i
 
 Line and area charts are identical apart from minor display options, so we can refer to both as "line".
 
-We use line charts to show the change in some variable (let's call it the primary variable) in relation to the change in some other continuos variable (let's call it the secondary variable). The secondary variable is most often time, but it can also be a number.
+We use line charts to show the change in some variable (let's call it the primary variable) in relation to the change in some other continuous variable (let's call it the secondary variable). The secondary variable is most often time, but it can also be a number.
 
 The secondary variable is *continuous* in the sense that it spans some inherently ordered, subdividable range. This will usually be time (subdividable in the sense that you can divide a day, hour, minute etc into a smaller units) but could also be something like temperature or fluoride level. It would *not* make sense to use a discrete value, like "region number", as the secondary variable. ("Discrete" in the sense that if you have "Region 1" and "Region 2" it doens't make sense to talk about "Region 1.02052").
 
@@ -131,3 +131,55 @@ We continue to support displaying these charts for the sake of backwards compati
 #### Text-type as y-axis metric column
 
 When the user selects a text column as the y-axis metric column, we need to convert that text column to a numeric value to be able to show it on a chart. We do this by always using the aggregation "count" on the backend when the y-axis metric column is a text type, **regardless of what the user choses as the aggregation metric**. This is dangerous as, if a user selects a different aggregation type, it will be ignored and the resulting chart will be misleading. We should eitehr change the UI of the visualisation editor to disallow the selection of a different metric aggregation when the y-axis metric-column is a text type, **or** leave the UI as is, but show an error message if any metric aggregation other than "count" is chosen.
+
+## Scatter
+
+### Purpose
+
+The purpose of a scatter chart is to compare datapoints across two measurement axes at the same time.
+
+When there are a small number of points, the user may be interested in both i) the overall pattern of the points, and ii) the individual data for each point.
+
+When there are a large number of points, it is hard to see anything other than the overall pattern, although the user may still be interested in inspecting data for individual points (e.g. if a point is an outlier).
+
+Both scatter charts and line charts involve plotting the position of a series of datapoints on two numeric axes. One difference is that points in a line chart are inherently ordered (for lumen, they are ordered by their x-axis values) whereas points in a scatter chart have no order. 
+
+At a higher level, line charts often answer the question "How does Y change as X changes?", whereas scatter charts often answer the question "How do Y and X relate to each other?".
+
+Like line charts, a scatter chart will usually make the most sense when both the X and Y axis represent continuous axes. If the x-axis is discrete rather than continuous, a bar graph may be a more appropriate choice.
+
+For legacy reasons, we allow both the x-axis column and the y-axis column to be date types.
+
+It is hard to think of any valid use-case for the y-axis column to be a date type. We should consider removing this functionality.
+
+It is also hard to think of use cases where it makes sense for the x-axis column to be a date type. If the user is interested in the change of the y-axis variable over time, it is likely that a line chart would be more appropriate for that purpose than a scatter chart.
+
+For scatter charts, the user can select a "label" column. The value in this column will be displayed for each datapoint when the chart is in interactive mode.
+
+## Aggregation and bucketing
+
+Like line charts, we do not *require* scatter charts to be bucketed. When the user has selected a metric column for both the y-axis and the x-axis, on the backend we select those column values for all rows in the dataset and return the results to the client.
+
+Optionally, the user can select a bucket-column. Unlike a line chart, this can be any column. 
+
+The user can also select any metric-aggregation.
+
+When a bucket-column is chosen, on the backend we select all rows grouped by the bucket column, then calculate an x-value and a y-value for each bucket using the metric aggregation specified.
+
+*In theory*, it would be possible to use two different metric aggregations for the x-axis and the y-axis. For example, the user might want to group by "region", and then draw a scatter graph of "mean fluoride per ml" vs "median copper per ml". We do not support this currently. In my opinion, this is the kind of feature we should not consider adding unless we have specific user requests for it.
+
+When buckets are used, the label-column is ignored and the name of each bucket is used as the label instead.
+
+### Sampling
+
+Like line charts, we use sampling for scatter charts with more than 2500 points for performance reasons.
+
+### Color
+
+Currently, the color of the points is user-selectable, but it is not used to convey any information.
+
+In the future, color could be used to show categories of points. This would be similar to the way we use colors for points in maps - the user selects a column to be used for color, and the we assign a color to each unique value in that column. We show a legend and let the user change the color mapping if they want to.
+
+We couldn't use that system when the user is using buckets in their scatter chart, but we could assign a unique color to each bucket, which would look similar from a user perspective.
+
+
